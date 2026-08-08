@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>Tic Tac Toe (C++ Logic)</title>
+    <style>
+        body {
+            font-family: sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            margin: 0;
+            background-color: #f4f4f9;
+        }
+        h1 { margin-bottom: 10px; }
+        #status { font-size: 1.2rem; margin-bottom: 20px; font-weight: bold; }
+        .board {
+            display: grid;
+            grid-template-columns: repeat(3, 100px);
+            grid-template-rows: repeat(3, 100px);
+            gap: 5px;
+            background-color: #333;
+            padding: 5px;
+            border-radius: 8px;
+        }
+        .cell {
+            background-color: #fff;
+            font-size: 2.5rem;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            user-select: none;
+        }
+        .cell:hover { background-color: #e0e0e0; }
+        button {
+            margin-top: 20px;
+            padding: 10px 20px;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>三目並べ (vs AI)</h1>
+    <div id="status">あなたの番です (X)</div>
+    <div class="board" id="board">
+        <div class="cell" onclick="makeMove(0)"></div>
+        <div class="cell" onclick="makeMove(1)"></div>
+        <div class="cell" onclick="makeMove(2)"></div>
+        <div class="cell" onclick="makeMove(3)"></div>
+        <div class="cell" onclick="makeMove(4)"></div>
+        <div class="cell" onclick="makeMove(5)"></div>
+        <div class="cell" onclick="makeMove(6)"></div>
+        <div class="cell" onclick="makeMove(7)"></div>
+        <div class="cell" onclick="makeMove(8)"></div>
+    </div>
+    <button onclick="resetGame()">リセット</button>
+
+    <script>
+        // 定義（C++コードと同等）
+        const HUMAN = 'X';
+        const AI = 'O';
+        const EMPTY = ' ';
+        
+        let board = Array(9).fill(EMPTY);
+        let gameOver = false;
+
+        // --- C++ロジックの移植 ---
+        function evaluate(board) {
+            const lines = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8],
+                [0, 3, 6], [1, 4, 7], [2, 5, 8],
+                [0, 4, 8], [2, 4, 6]
+            ];
+            for (let line of lines) {
+                if (board[line[0]] !== EMPTY &&
+                    board[line[0]] === board[line[1]] &&
+                    board[line[1]] === board[line[2]]) {
+                    return board[line[0]] === AI ? 10 : -10;
+                }
+            }
+            return 0;
+        }
+
+        function movesLeft(board) {
+            return board.includes(EMPTY);
+        }
+
+        function minimax(board, depth, maximizing) {
+            let score = evaluate(board);
+            if (score === 10) return score - depth;
+            if (score === -10) return score + depth;
+            if (!movesLeft(board)) return 0;
+
+            if (maximizing) {
+                let best = -Infinity;
+                for (let i = 0; i < 9; ++i) {
+                    if (board[i] === EMPTY) {
+                        board[i] = AI;
+                        best = Math.max(best, minimax(board, depth + 1, false));
+                        board[i] = EMPTY;
+                    }
+                }
+                return best;
+            } else {
+                let best = Infinity;
+                for (let i = 0; i < 9; ++i) {
+                    if (board[i] === EMPTY) {
+                        board[i] = HUMAN;
+                        best = Math.min(best, minimax(board, depth + 1, true));
+                        board[i] = EMPTY;
+                    }
+                }
+                return best;
+            }
+        }
+
+        function findBestMove(board) {
+            let bestValue = -Infinity;
+            let bestMove = -1;
+            for (let i = 0; i < 9; ++i) {
+                if (board[i] === EMPTY) {
+                    board[i] = AI;
+                    let moveValue = minimax(board, 0, false);
+                    board[i] = EMPTY;
+                    if (moveValue > bestValue) {
+                        bestValue = moveValue;
+                        bestMove = i;
+                    }
+                }
+            }
+            return bestMove;
+        }
+
+        // --- UI（画面操作）制御 ---
+        function updateUI() {
+            const cells = document.querySelectorAll('.cell');
+            cells.forEach((cell, index) => {
+                cell.innerText = board[index] === EMPTY ? '' : board[index];
+            });
+        }
+
+        function makeMove(index) {
+            if (board[index] !== EMPTY || gameOver) return;
+
+            // プレイヤーの手
+            board[index] = HUMAN;
+            updateUI();
+
+            if (checkGameOver()) return;
+
+            // AIの手
+            document.getElementById('status').innerText = 'AI思考中...';
+            setTimeout(() => {
+                let aiMove = findBestMove(board);
+                if (aiMove !== -1) {
+                    board[aiMove] = AI;
+                    updateUI();
+                }
+                if (!checkGameOver()) {
+                    document.getElementById('status').innerText = 'あなたの番です (X)';
+                }
+            }, 200);
+        }
+
+        function checkGameOver() {
+            let score = evaluate(board);
+            if (score === -10) {
+                document.getElementById('status').innerText = '🎉 あなたの勝ち！';
+                gameOver = true;
+                return true;
+            }
+            if (score === 10) {
+                document.getElementById('status').innerText = '🤖 AIの勝ち！';
+                gameOver = true;
+                return true;
+            }
+            if (!movesLeft(board)) {
+                document.getElementById('status').innerText = '🤝 引き分け！';
+                gameOver = true;
+                return true;
+            }
+            return false;
+        }
+
+        function resetGame() {
+            board = Array(9).fill(EMPTY);
+            gameOver = false;
+            document.getElementById('status').innerText = 'あなたの番です (X)';
+            updateUI();
+        }
+    </script>
+</body>
+</html>
